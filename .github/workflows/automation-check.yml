@@ -44,3 +44,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Verify dashboard at desktop and mobile sizes
         run: python automation/tests/browser_check.py
+      - name: Save dashboard test screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-dashboard-previews
+          path: automation/test-output/*.png
+          retention-days: 7
