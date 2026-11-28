@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {"id":"haseeb-crafts","name":"Haseeb Crafts","url":"https://haseebcrafts.com","repository":"haseeb77758/haseeb-crafts","enabled":true},
+    {"id":"webnextonline","name":"WebNextOnline","url":"https://webnextonline.com","enabled":true},
+    {"id":"haseeb-co","name":"Haseeb & Co","enabled":false},
+    {"id":"trt-packaging","name":"TRT Packaging Industries","url":"https://trtpackaging.com","enabled":true},
+    {"id":"addas-travels","name":"Addas Travels","url":"https://addastravels.com","enabled":true},
+    {"id":"falak-chauffeur","name":"Falak Chauffeur Tourism Services","url":"https://falakchauffeurtourismservices.com","enabled":true}
+  ]
+}
