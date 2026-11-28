@@ -1,0 +1,97 @@
+{
+  "name": "JARVIS / error-notifications",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        150,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "webhook",
+      "name": "Authenticated private webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        150,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-error-notifications",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "jarvis-error-notifications",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Jarvis webhook caller \u2014 bind manually"
+        }
+      }
+    },
+    {
+      "id": "gateway",
+      "name": "Run bounded gateway job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://gateway:8000/internal/run/error-notifications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({project: $json.body?.project || 'haseeb-crafts', text: $json.body?.text || ''}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Jarvis internal gateway \u2014 bind manually"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Run bounded gateway job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticated private webhook": {
+      "main": [
+        [
+          {
+            "node": "Run bounded gateway job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "pinData": {},
+  "tags": []
+}

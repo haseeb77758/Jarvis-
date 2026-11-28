@@ -1,0 +1,52 @@
+name: Automation gateway checks
+on:
+  pull_request:
+    paths: ['automation/**', 'web/automation/**', '.github/workflows/automation-check.yml']
+  push:
+    branches: [main, feat/business-automation]
+    paths: ['automation/**', 'web/automation/**', '.github/workflows/automation-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r automation/backend/requirements.txt
+      - run: python -m unittest discover -s automation/tests -v
+      - run: node --check web/automation/app.js
+      - name: Ensure templates reproduce
+        run: |
+          python automation/generate_workflows.py
+          git diff --exit-code -- automation/workflows
+      - name: Validate Compose structure without real secrets
+        env:
+          JARVIS_OWNER_TOKEN: ci-only-not-a-real-token-aaaaaaaaaaaaaaaaaaaaaaaa
+          JARVIS_INTERNAL_TOKEN: ci-only-not-a-real-token-bbbbbbbbbbbbbbbbbbbbbbbb
+          N8N_ENCRYPTION_KEY: ci-only-not-a-real-key-cccccccccccccccccccccccccc
+          N8N_IMAGE: docker.n8n.io/n8nio/n8n:0.0.0
+          JARVIS_DOMAIN: example.invalid
+          JARVIS_ALLOWED_ORIGINS: https://example.invalid
+        run: docker compose -f automation/compose.yml config --quiet
+      - name: Build gateway image (does not deploy or test n8n)
+        run: docker build -t jarvis-gateway-check automation/backend
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify dashboard at desktop and mobile sizes
+        run: python automation/tests/browser_check.py
+      - name: Save dashboard test screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-dashboard-previews
+          path: automation/test-output/*.png
+          retention-days: 7

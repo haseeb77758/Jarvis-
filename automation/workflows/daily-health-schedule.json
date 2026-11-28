@@ -1,0 +1,128 @@
+{
+  "name": "JARVIS / website-health / optional daily",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        150,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "webhook",
+      "name": "Authenticated private webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        150,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-website-health",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "jarvis-website-health",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Jarvis webhook caller \u2014 bind manually"
+        }
+      }
+    },
+    {
+      "id": "gateway",
+      "name": "Run bounded gateway job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://gateway:8000/internal/run/website-health",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({project: $json.body?.project || 'haseeb-crafts', text: $json.body?.text || ''}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Jarvis internal gateway \u2014 bind manually"
+        }
+      }
+    },
+    {
+      "id": "schedule",
+      "name": "Daily 09 Pakistan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        150,
+        500
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Run bounded gateway job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticated private webhook": {
+      "main": [
+        [
+          {
+            "node": "Run bounded gateway job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 09 Pakistan": {
+      "main": [
+        [
+          {
+            "node": "Run bounded gateway job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "pinData": {},
+  "tags": []
+}
