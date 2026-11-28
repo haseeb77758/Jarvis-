@@ -61,7 +61,11 @@ with tempfile.TemporaryDirectory() as temp:
                 page.set_viewport_size(size)
                 for button in page.locator('nav button').all():
                     button.click()
-                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),page.locator('h1').inner_text()
+                    if not page.evaluate('document.documentElement.scrollWidth <= innerWidth'):
+                        offenders=page.evaluate('''() => [...document.querySelectorAll('body *')]
+                          .filter(e=>e.getBoundingClientRect().right>innerWidth+1 && getComputedStyle(e).position!=='fixed')
+                          .map(e=>({tag:e.tagName,cls:e.className,width:e.getBoundingClientRect().width,text:e.textContent.slice(0,100)})).slice(0,15)''')
+                        raise AssertionError(json.dumps({'view':page.locator('h1').inner_text(),'size':size,'overflow':offenders}))
                 page.get_by_role('button',name='Overview',exact=True).click()
                 out=root/'automation/test-output';out.mkdir(exist_ok=True)
                 page.screenshot(path=str(out/('dashboard-'+str(size['width'])+'.png')),full_page=True)
